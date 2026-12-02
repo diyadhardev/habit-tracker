@@ -13,7 +13,7 @@ function getSecretKey(): Uint8Array {
   const secret = process.env.SESSION_SECRET?.trim();
   if (!secret || secret.length < 16) {
     throw new Error(
-      "SESSION_SECRET is missing or too short. Add a 16+ character secret to .env.local."
+      "Invalid configuration"
     );
   }
   return new TextEncoder().encode(secret);
