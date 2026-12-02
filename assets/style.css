@@ -1,0 +1,320 @@
+/* Shared Tufte-inspired stylesheet for lessons and reference sheets */
+:root {
+  --bg: #fffff8;
+  --surface: #f7f6ee;
+  --text: #1a1a18;
+  --muted: #5a5952;
+  --border: #dcd8c8;
+  --accent: #8b2635;
+  --accent-soft: #f5e9eb;
+  --ok: #1f6b43;
+  --ok-soft: #e8f5ee;
+  --err: #9e2a2b;
+  --err-soft: #faeaea;
+  --code-bg: #f3f1e7;
+  --font-serif: "ETBook", Georgia, "Times New Roman", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 17px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-serif);
+  line-height: 1.65;
+  margin: 0;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+header.doc-header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.4rem;
+}
+
+h1 {
+  font-weight: 400;
+  font-size: 2.1rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-style: italic;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+h2 {
+  font-weight: 400;
+  font-size: 1.45rem;
+  margin: 2.25rem 0 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 1.4rem 0 0.4rem;
+}
+
+p, li {
+  margin: 0.65rem 0;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: var(--code-bg);
+  padding: 0.12em 0.35em;
+  border-radius: 3px;
+}
+
+pre {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+}
+
+.callout {
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  padding: 0.9rem 1.1rem;
+  margin: 1.25rem 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.callout strong {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+.diagram {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.1rem;
+  margin: 1.25rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+.flow-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.flow-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.85rem 1rem;
+}
+
+.flow-card h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.flow-step {
+  padding: 0.35rem 0.55rem;
+  background: var(--code-bg);
+  border-radius: 3px;
+  margin: 0.35rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.flow-arrow {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0.1rem 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+th, td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Interactive quiz widget */
+.quiz-question {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.15rem;
+  margin: 1.1rem 0;
+  font-family: var(--font-sans);
+}
+
+.quiz-prompt {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0 0 0.75rem;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.quiz-option {
+  text-align: left;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.quiz-option.correct {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.quiz-option.wrong {
+  background: var(--err-soft);
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.quiz-feedback {
+  margin-top: 0.65rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  min-height: 1.2em;
+}
+
+.quiz-feedback.ok { color: var(--ok); }
+.quiz-feedback.err { color: var(--err); }
+
+/* Checklist */
+.checklist {
+  list-style: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+}
+
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px dashed var(--border);
+}
+
+.checklist input[type="checkbox"] {
+  margin-top: 0.25rem;
+  accent-color: var(--accent);
+}
+
+nav.doc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.teacher-note {
+  margin-top: 2rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--accent-soft);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 640px) {
+  .flow-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  body { padding: 0; background: #fff; }
+  .quiz-question, .teacher-note { break-inside: avoid; }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lesson 0001 — Wiring MongoDB for Vercel Production</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <main>
+    <header class="doc-header">
+      <p class="eyebrow">Lesson 0001 &middot; 5-Minute Concept + Practice</p>
+      <h1>Wiring MongoDB for Vercel Production</h1>
+      <p class="subtitle">How one Next.js codebase talks to local MongoDB on your machine and MongoDB Atlas on Vercel — without changing a single line of code.</p>
+    </header>
+
+    <h2>1. Why Local MongoDB Breaks on Vercel</h2>
+    <p>Right now, line 4 of your <code>.env</code> file points to:</p>
+    <pre><code>MONGODB_URI=mongodb://127.0.0.1:27017/diya-habit-tracker</code></pre>
+    <p><code>127.0.0.1</code> is the <strong>loopback address</strong> — it always means <em>"this exact computer."</em> On your laptop, your Next.js dev server and your local <code>mongod</code> process run on the same machine, so they can talk over port <code>27017</code>.</p>
+    <p>When you deploy to Vercel, your API routes run inside ephemeral serverless containers in the cloud. Those containers have no MongoDB process running on <code>127.0.0.1:27017</code>, and they cannot reach your laptop's private network.</p>
+
+    <div class="diagram">
+      <div class="flow-grid">
+        <div class="flow-card">
+          <h4>Local (Your Laptop)</h4>
+          <div class="flow-step">Next.js (<code>npm run dev</code>)</div>
+          <div class="flow-arrow">&darr; reads <code>.env</code></div>
+          <div class="flow-step">process.env.MONGODB_URI</div>
+          <div class="flow-arrow">&darr; 127.0.0.1:27017</div>
+          <div class="flow-step">Local MongoDB Server</div>
+        </div>
+        <div class="flow-card">
+          <h4>Production (Vercel)</h4>
+          <div class="flow-step">Next.js Serverless Function</div>
+          <div class="flow-arrow">&darr; reads Vercel Env Vars</div>
+          <div class="flow-step">process.env.MONGODB_URI</div>
+          <div class="flow-arrow">&darr; TLS over internet (<code>mongodb+srv://</code>)</div>
+          <div class="flow-step">MongoDB Atlas Cluster</div>
+        </div>
+      </div>
+    </div>
+
+    <h2>2. The Key Insight: Your Code Is Already Wired</h2>
+    <p>Look at <code>src/lib/mongodb.ts</code> in this repo. It does two things that make it production-ready out of the box:</p>
+    <ol>
+      <li><strong>Environment-driven URI:</strong> It reads <code>process.env.MONGODB_URI</code> and <code>process.env.MONGODB_DB</code> instead of hardcoding a host. You never commit <code>.env</code> to Git; instead, you configure those same variable names in Vercel's dashboard (<a href="https://vercel.com/docs/environment-variables" target="_blank" rel="noreferrer">Vercel Environment Variables Docs</a>).</li>
+      <li><strong>Serverless connection caching:</strong> It stores the Mongoose connection promise on <code>globalThis._mongooseCache</code> with <code>maxPoolSize: 10</code> and <code>bufferCommands: false</code>. On Vercel, a warm serverless container handles multiple requests — caching prevents opening a brand-new database connection on every API call (<a href="https://vercel.com/kb/guide/connection-pooling-with-functions" target="_blank" rel="noreferrer">Vercel Connection Pooling Guide</a>).</li>
+    </ol>
+
+    <div class="callout">
+      <strong>Important Vercel Rule</strong>
+      Changes to environment variables in Vercel do <strong>not</strong> apply to existing deployments — you must trigger a new deployment (push a commit or click Redeploy) for Production to pick them up.
+    </div>
+
+    <h2>3. How to Wire Production (Two Ways)</h2>
+    <p><strong>Option A — Fastest (Vercel Marketplace Native Integration):</strong> In the Vercel dashboard, install <a href="https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/" target="_blank" rel="noreferrer">MongoDB Atlas from the Vercel Marketplace</a>, create a free <code>M0</code> cluster, and link it to your project. Vercel automatically injects <code>MONGODB_URI</code> and configures Atlas network access for you.</p>
+    <p><strong>Option B — Manual MongoDB Atlas Setup (Best for Learning Every Piece):</strong></p>
+    <ul class="checklist">
+      <li><input type="checkbox" id="s1" /><label for="s1">Create a free <code>M0</code> cluster at <strong>cloud.mongodb.com</strong>.</label></li>
+      <li><input type="checkbox" id="s2" /><label for="s2">Under <strong>Database Access</strong>, create a database user with a strong password (remember: DB users are separate from your Atlas login; URL-encode special characters like <code>@</code> &rarr; <code>%40</code> — <a href="https://www.mongodb.com/docs/atlas/driver-connection/" target="_blank" rel="noreferrer">Atlas Driver Connection Docs</a>).</label></li>
+      <li><input type="checkbox" id="s3" /><label for="s3">Under <strong>Network Access</strong>, add <code>0.0.0.0/0</code> so Vercel's dynamic IPs can connect (<a href="https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/" target="_blank" rel="noreferrer">why 0.0.0.0/0 is needed on Vercel</a>).</label></li>
+      <li><input type="checkbox" id="s4" /><label for="s4">Click <strong>Connect &rarr; Drivers</strong> and copy the <code>mongodb+srv://</code> URI, replacing <code>&lt;password&gt;</code> and adding your database name (<code>/diya-habit-tracker</code>).</label></li>
+      <li><input type="checkbox" id="s5" /><label for="s5">In Vercel Project &rarr; <strong>Settings &rarr; Environment Variables</strong>, add <code>MONGODB_URI</code>, <code>MONGODB_DB=diya-habit-tracker</code>, and a strong random <code>SESSION_SECRET</code> (32+ chars) for <strong>Production</strong> (mark URI and secret as <strong>Secret</strong>).</label></li>
+      <li><input type="checkbox" id="s6" /><label for="s6"><strong>Redeploy</strong> on Vercel, then open <code>https://your-app.vercel.app/api/health</code> to confirm the database responds cleanly.</label></li>
+    </ul>
+
+    <h2>4. Retrieval Practice (Check Your Understanding)</h2>
+    <p>Test yourself without scrolling back up. Effortful recall is what makes this stick.</p>
+
+    <div class="quiz-question" data-answer="0" data-explain="127.0.0.1 always points to the container running the code. Vercel's serverless container has no local MongoDB server and cannot reach your laptop.">
+      <p class="quiz-prompt">1. Why does <code>mongodb://127.0.0.1:27017/diya-habit-tracker</code> fail after deploying to Vercel?</p>
+      <div class="quiz-options">
+        <button class="quiz-option" data-index="0">Vercel serverless containers cannot reach your laptop loopback.</button>
+        <button class="quiz-option" data-index="1">Vercel blocks all outbound database connections by default.</button>
+        <button class="quiz-option" data-index="2">Mongoose rejects numeric IP addresses during production builds.</button>
+        <button class="quiz-option" data-index="3">Next.js strips local environment variables before route execution.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-question" data-answer="1" data-explain="Caching the Mongoose connection on globalThis lets warm serverless containers reuse the existing connection pool instead of exhausting Atlas connection limits.">
+      <p class="quiz-prompt">2. Why does <code>src/lib/mongodb.ts</code> cache the Mongoose promise on <code>globalThis</code>?</p>
+      <div class="quiz-options">
+        <button class="quiz-option" data-index="0">It shares user sessions across different browser tabs.</button>
+        <button class="quiz-option" data-index="1">It reuses warm connections across serverless function invocations.</button>
+        <button class="quiz-option" data-index="2">It encrypts the connection string inside client bundles.</button>
+        <button class="quiz-option" data-index="3">It bypasses MongoDB Atlas network access list checks.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <div class="quiz-question" data-answer="2" data-explain="Vercel injects environment variables at deployment time. Existing deployments never pick up new or edited variables until you redeploy.">
+      <p class="quiz-prompt">3. You add <code>MONGODB_URI</code> in Vercel Project Settings. What must happen next for Production to use it?</p>
+      <div class="quiz-options">
+        <button class="quiz-option" data-index="0">Edit the mongodb.ts file to reload values.</button>
+        <button class="quiz-option" data-index="1">Commit your local .env file to Git.</button>
+        <button class="quiz-option" data-index="2">Trigger a fresh deployment on Vercel Production.</button>
+        <button class="quiz-option" data-index="3">Restart your local MongoDB server at home.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+    </div>
+
+    <h2>5. Primary Source to Read Next</h2>
+    <p>Read the official <a href="https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/" target="_blank" rel="noreferrer">MongoDB Atlas + Vercel Integration Documentation</a> (5 min read) for the authoritative walkthrough of IP access lists and environment variable wiring.</p>
+
+    <div class="teacher-note">
+      <strong>Ask your teacher:</strong> Anything unclear about <code>0.0.0.0/0</code> security, Preview vs. Production databases, or how <code>/api/health</code> verifies your connection? Ask follow-up questions in chat — or tell me when you're ready to test your Atlas URI!
+    </div>
+
+    <nav class="doc-nav">
+      <a href="../reference/0001-local-vs-production-mongodb-vercel.html">Open Quick-Reference Sheet (0001) &rarr;</a>
+    </nav>
+  </main>
+
+  <script>
+    document.querySelectorAll(".quiz-question").forEach((q) => {
+      const correctIdx = Number(q.dataset.answer);
+      const explain = q.dataset.explain;
+      const buttons = q.querySelectorAll(".quiz-option");
+      const feedback = q.querySelector(".quiz-feedback");
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const chosen = Number(btn.dataset.index);
+          buttons.forEach((b) => {
+            b.disabled = true;
+            if (Number(b.dataset.index) === correctIdx) {
+              b.classList.add("correct");
+            }
+          });
+          if (chosen === correctIdx) {
+            feedback.textContent = "Correct. " + explain;
+            feedback.className = "quiz-feedback ok";
+          } else {
+            btn.classList.add("wrong");
+            feedback.textContent = "Not quite. " + explain;
+            feedback.className = "quiz-feedback err";
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>

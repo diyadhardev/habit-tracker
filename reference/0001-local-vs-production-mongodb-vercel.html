@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reference 0001 — Local vs. Production MongoDB on Vercel</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <main>
+    <header class="doc-header">
+      <p class="eyebrow">Reference 0001 &middot; Cheat Sheet</p>
+      <h1>Local vs. Production MongoDB on Vercel</h1>
+      <p class="subtitle">Quick-reference guide for environment variables, Atlas URIs, and serverless connection rules.</p>
+    </header>
+
+    <h2>1. Same Code, Different Environment</h2>
+    <p>Your app reads <code>process.env.MONGODB_URI</code> inside <code>src/lib/mongodb.ts</code>. You never swap code between local and production — only the environment variable values change.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Setting</th>
+          <th>Local Development</th>
+          <th>Vercel Production</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Where vars live</strong></td>
+          <td><code>.env</code> or <code>.env.local</code> (gitignored)</td>
+          <td>Vercel Project &rarr; Settings &rarr; Environment Variables</td>
+        </tr>
+        <tr>
+          <td><strong>Database host</strong></td>
+          <td>Local <code>mongod</code> on <code>127.0.0.1:27017</code></td>
+          <td>Cloud MongoDB Atlas cluster (<code>*.mongodb.net</code>)</td>
+        </tr>
+        <tr>
+          <td><strong><code>MONGODB_URI</code> format</strong></td>
+          <td><code>mongodb://127.0.0.1:27017/diya-habit-tracker</code></td>
+          <td><code>mongodb+srv://&lt;user&gt;:&lt;pass&gt;@&lt;cluster&gt;.mongodb.net/diya-habit-tracker?retryWrites=true&amp;w=majority</code></td>
+        </tr>
+        <tr>
+          <td><strong><code>MONGODB_DB</code></strong></td>
+          <td><code>diya-habit-tracker</code></td>
+          <td><code>diya-habit-tracker</code></td>
+        </tr>
+        <tr>
+          <td><strong><code>SESSION_SECRET</code></strong></td>
+          <td>Local dev string (16+ chars)</td>
+          <td>Strong random production secret (32+ chars, marked <strong>Secret</strong>)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Anatomy of an Atlas Connection String</h2>
+    <pre><code>mongodb+srv://app_user:MyPass%40123@cluster0.abcde.mongodb.net/diya-habit-tracker?retryWrites=true&amp;w=majority
+\__________/  \______/ \_________/ \________________________/ \________________/ \_______________________/
+  protocol      user    URL-encoded       cluster host          default DB name        driver options
+  (DNS SRV)             password</code></pre>
+    <ul>
+      <li><strong>Special characters in passwords</strong> (like <code>@</code>, <code>:</code>, <code>/</code>, <code>#</code>, <code>?</code>) must be percent-encoded (e.g., <code>@</code> &rarr; <code>%40</code>) or the URI parser will fail.</li>
+      <li><strong><code>retryWrites=true&amp;w=majority</code></strong> ensures writes automatically retry on transient network blips and wait for replica-set acknowledgment.</li>
+    </ul>
+
+    <h2>3. Vercel + Atlas Gotchas</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Symptom</th>
+          <th>Root Cause</th>
+          <th>Fix</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>DB_NOT_CONFIGURED</code> (503)</td>
+          <td><code>MONGODB_URI</code> missing in Production env, or added without redeploying</td>
+          <td>Add variable to <strong>Production</strong> in Vercel, then trigger a new deployment</td>
+        </tr>
+        <tr>
+          <td><code>MongoServerSelectionError</code> / timeout</td>
+          <td>Atlas IP Access List blocks Vercel's dynamic IPs</td>
+          <td>In Atlas &rarr; Network Access, allow <code>0.0.0.0/0</code> (use strong DB password!)</td>
+        </tr>
+        <tr>
+          <td><code>MongoServerError: bad auth</code></td>
+          <td>Wrong DB user/password or unescaped special character in password</td>
+          <td>Check Atlas &rarr; Database Access (separate from Atlas login) and URL-encode password</td>
+        </tr>
+        <tr>
+          <td>Connection limit exceeded</td>
+          <td>Creating a new connection on every request instead of caching</td>
+          <td>Keep the <code>globalThis._mongooseCache</code> pattern in <code>src/lib/mongodb.ts</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Glossary</h2>
+    <dl>
+      <dt><strong>Loopback address (<code>127.0.0.1</code> / <code>localhost</code>)</strong></dt>
+      <dd>Points strictly to the current machine or container. Inside a Vercel serverless container, <code>127.0.0.1</code> points to that ephemeral container — not your laptop.</dd>
+      <dt><strong><code>mongodb+srv://</code></strong></dt>
+      <dd>MongoDB DNS Seed List protocol. Automatically discovers replica-set nodes and enables TLS encryption by default.</dd>
+      <dt><strong>Environment Variable</strong></dt>
+      <dd>Configuration injected at runtime/build time outside source code, keeping secrets out of Git and letting one codebase target multiple environments.</dd>
+      <dt><strong>Warm vs. Cold Serverless Invocation</strong></dt>
+      <dd>A <em>cold start</em> boots a fresh container; a <em>warm</em> invocation reuses an existing container's memory (including <code>globalThis._mongooseCache</code>) across requests.</dd>
+    </dl>
+
+    <nav class="doc-nav">
+      <a href="../lessons/0001-wiring-mongodb-for-vercel-production.html">&larr; Back to Lesson 0001</a>
+    </nav>
+  </main>
+</body>
+</html>
